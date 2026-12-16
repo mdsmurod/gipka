@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111827">
+<title>Гибка ERP</title>
+<style>
+  :root {
+    --primary: #10b981; --primary-dark: #059669;
+    --bg: #f3f4f6; --card: #ffffff; --text: #1f2937;
+    --muted: #6b7280; --border: #e5e7eb; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding-bottom: 85px; }
+
+  header {
+    background: #111827; color: #fff; padding: 14px 18px;
+    position: sticky; top: 0; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  header h1 { font-size: 18px; font-weight: 700; }
+  .badge { background: var(--primary); font-size: 12px; padding: 3px 9px; border-radius: 12px; font-weight: 600; }
+
+  .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); border: 1px solid var(--border); }
+  .card h3 { font-size: 16px; margin-bottom: 10px; }
+
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+  input, select {
+    width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px;
+    font-size: 16px; background: #f9fafb; color: var(--text); outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); background: #fff; }
+
+  .row-item { background: #f9fafb; border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .row-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .row-num { font-size: 12px; font-weight: 700; color: var(--primary-dark); }
+  .row-sum { text-align: right; margin-top: 8px; font-size: 14px; font-weight: 700; color: #047857; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .quick-btns { display: flex; gap: 6px; margin-top: 6px; }
+
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .6; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; border: 2px dashed var(--primary); color: var(--primary-dark); margin-bottom: 14px; }
+  .btn-secondary { background: #374151; color: #fff; }
+  .btn-small { width: auto; padding: 6px 10px; font-size: 13px; background: #e5e7eb; color: #374151; border-radius: 6px; border: none; cursor: pointer; }
+  .btn-remove { background: none; border: none; color: var(--danger); font-size: 14px; font-weight: 600; cursor: pointer; padding: 4px 8px; }
+  .q-btn { flex: 1; padding: 8px; background: #e5e7eb; border: none; border-radius: 6px; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; }
+
+  .total-bar { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .total-bar span { font-size: 15px; font-weight: 600; color: #065f46; }
+  .total-bar strong { font-size: 20px; color: #047857; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; padding: 10px 8px; background: #f3f4f6; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--border); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bold { font-weight: 700; }
+  .pend { color: #b45309; font-size: 12px; }
+
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid var(--border); display: flex; height: 64px; z-index: 100; }
+  nav button { flex: 1; border: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  nav button.active { color: var(--primary-dark); }
+
+  .tab { display: none; }
+  .tab.active { display: block; }
+
+  .toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 14px; font-weight: 600; z-index: 200; display: none; text-align: center; max-width: 90%; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Гибка ERP</h1>
+  <span id="status" class="badge">…</span>
+</header>
+
+<div id="toast" class="toast"></div>
+
+<div class="container">
+
+  <!-- КИРИТИШ -->
+  <div id="tab-add" class="tab active">
+    <div class="card">
+      <div class="grid-2" style="margin-top:0;">
+        <div>
+          <label>№ Заявка</label>
+          <input type="number" id="orderId" placeholder="Масалан: 8409" inputmode="numeric">
+        </div>
+        <div>
+          <label>Ой / Сана</label>
+          <input type="text" id="orderDate" value="Декабрь 2026">
+        </div>
+      </div>
+    </div>
+
+    <div id="rowsContainer"></div>
+
+    <button type="button" class="btn btn-outline" onclick="addRow()">+ Яна қатор қўшиш</button>
+
+    <div class="total-bar">
+      <span>Жами сумма:</span>
+      <strong id="grandTotal">0 тг</strong>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="saveBtn" onclick="saveOrder()">✓ Сақлаш ва юбориш</button>
+  </div>
+
+  <!-- ИТОГО -->
+  <div id="tab-itogo" class="tab">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3>Заявкалар бўйича Итого</h3>
+        <button type="button" class="btn-small" onclick="copyForSheets()">📋 Нусха</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>№ Заявка</th><th>Комент</th><th class="num">Кол-во</th><th class="num">Цена</th><th class="num">Итого</th></tr>
+          </thead>
+          <tbody id="itogoBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЖУРНАЛ -->
+  <div id="tab-log" class="tab">
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3>Киритилган қаторлар</h3>
+        <button type="button" class="btn-small" onclick="refreshAll()">🔄 Янгилаш</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>№ Заявка</th><th>Комент</th><th class="num">Кол-во</th><th class="num">Итого</th></tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПРАЙС -->
+  <div id="tab-settings" class="tab">
+    <div class="card">
+      <h3>Прайс-лист (Авто-нарх)</h3>
+      <div id="priceList"></div>
+      <div class="grid-2">
+        <input type="text" id="newItemName" placeholder="Номи (мас: 4 кон)">
+        <input type="number" id="newItemPrice" placeholder="Нархи (тг)" inputmode="numeric">
+      </div>
+      <button type="button" class="btn btn-secondary" style="margin-top:10px;" onclick="addPriceItem()">+ Прайсга қўшиш</button>
+      <p class="pend" style="margin-top:10px;">Прайс ҳар бир қурилмада алоҳида сақланади.</p>
+    </div>
+  </div>
+
+</div>
+
+<nav>
+  <button type="button" class="active" onclick="switchTab('add', this)"><span>➕</span>Киритиш</button>
+  <button type="button" onclick="switchTab('itogo', this)"><span>📊</span>Итого</button>
+  <button type="button" onclick="switchTab('log', this)"><span>📝</span>Журнал</button>
+  <button type="button" onclick="switchTab('settings', this)"><span>⚙️</span>Прайс</button>
+</nav>
+
+<script>
+  // Apps Script Web App манзили
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwHT5aXsKV8PfHSOI2sssmUjuD5QgwQ7cz6IH6UBnxkYwyJjkPOXDaNaYMQNYAIrTV1qQ/exec";
+  const DEFAULT_DATE = "Декабрь 2026";
+  const CHUNK = 20; // бир сўровда юбориладиган қаторлар сони
+
+  const DEFAULT_PRICES = [
+    { name: "3 кон", price: 350 },
+    { name: "4 кон", price: 450 },
+    { name: "5 кон", price: 550 },
+    { name: "Стандарт гибка", price: 300 }
+  ];
+
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return fallback; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  let prices = load('gibka_prices', DEFAULT_PRICES);
+  let pending = load('gibka_pending', []);   // ҳали юборилмаган қаторлар
+  let serverRows = load('gibka_rows', []);   // таблицадан олинган кэш
+  let syncing = false;
+
+  function formatNum(n) { return Number(n).toLocaleString('ru-RU'); }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(function () { t.style.display = 'none'; }, 3000);
+  }
+
+  function setStatus(text, ok) {
+    const s = document.getElementById('status');
+    s.textContent = text;
+    s.style.background = ok ? '#10b981' : '#ef4444';
+  }
+
+  // Apps Script'га JSONP орқали сўров (телефон ва компьютерда бир хил ишлайди)
+  function jsonp(params) {
+    return new Promise(function (resolve, reject) {
+      const cbName = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      const query = Object.keys(params).map(function (k) {
+        return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+      }).concat(['callback=' + cbName]).join('&');
+
+      const script = document.createElement('script');
+      const timer = setTimeout(function () { cleanup(); reject(new Error('Вақт тугади')); }, 20000);
+
+      function cleanup() {
+        clearTimeout(timer);
+        delete window[cbName];
+        script.remove();
+      }
+
+      window[cbName] = function (data) { cleanup(); resolve(data); };
+      script.onerror = function () { cleanup(); reject(new Error('Тармоқ хатоси')); };
+      script.src = SCRIPT_URL + '?' + query;
+      document.body.appendChild(script);
+    });
+  }
+
+  function stripLocal(e) {
+    return { date: e.date, orderId: e.orderId, comment: e.comment, qty: e.qty, price: e.price };
+  }
+
+  // Юборилмаган қаторларни таблицага ёзади
+  async function syncPending() {
+    if (syncing || pending.length === 0) return;
+    syncing = true;
+    try {
+      while (pending.length > 0) {
+        const chunk = pending.slice(0, CHUNK);
+        const payload = JSON.stringify({ rows: chunk.map(stripLocal) });
+        const res = await jsonp({ payload: payload });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Сервер хатоси');
+        serverRows = serverRows.concat(chunk.map(stripLocal));
+        pending = pending.slice(chunk.length);
+        save('gibka_pending', pending);
+        save('gibka_rows', serverRows);
+      }
+      setStatus('● Online', true);
+    } catch (e) {
+      setStatus('● Офлайн (' + pending.length + ')', false);
+    } finally {
+      syncing = false;
+    }
+  }
+
+  // Таблицадан барча заявкаларни олади
+  async function loadServer() {
+    try {
+      const res = await jsonp({ action: 'list' });
+      if (!res || !res.ok) throw new Error((res && res.error) || 'Сервер хатоси');
+      serverRows = res.rows;
+      save('gibka_rows', serverRows);
+      setStatus('● Online', true);
+      return true;
+    } catch (e) {
+      setStatus('● Офлайн (' + pending.length + ')', false);
+      return false;
+    }
+  }
+
+  async function refreshAll(silent) {
+    await syncPending();
+    await loadServer();
+    renderAll();
+    if (!silent) showToast('Янгиланди');
+  }
+
+  // Барча қаторлар: сервердан + юборилмаганлар
+  function allRows() {
+    return serverRows.concat(pending.map(function (p) { return Object.assign({}, p, { pending: true }); }));
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+    document.querySelectorAll('nav button').forEach(function (b) { b.classList.remove('active'); });
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+    renderAll();
+  }
+
+  function addRow() {
+    const container = document.getElementById('rowsContainer');
+    const idx = container.children.length + 1;
+    const div = document.createElement('div');
+    div.className = 'row-item';
+
+    let options = '<option value="">-- Танланг ёки ёзинг --</option>';
+    prices.forEach(function (p) {
+      options += '<option value="' + escapeHtml(p.name) + '" data-price="' + p.price + '">' +
+                 escapeHtml(p.name) + ' (' + formatNum(p.price) + ' тг)</option>';
+    });
+
+    const defPrice = prices.length ? prices[0].price : 0;
+
+    div.innerHTML =
+      '<div class="row-header">' +
+        '<span class="row-num">#' + idx + '-қатор</span>' +
+        (idx > 1 ? '<button type="button" class="btn-remove" onclick="removeRow(this)">Ўчириш ✕</button>' : '') +
+      '</div>' +
+      '<label>Комент / Хизмат тури</label>' +
+      '<select class="item-select" onchange="onSelectChange(this)">' + options + '</select>' +
+      '<input type="text" class="item-comment" placeholder="Ёки қўлда ёзинг..." style="margin-top:6px;">' +
+      '<div class="grid-2">' +
+        '<div>' +
+          '<label>Кол-во</label>' +
+          '<input type="number" class="item-qty" value="1" min="1" inputmode="numeric" oninput="calcTotal()">' +
+          '<div class="quick-btns">' +
+            '<button type="button" class="q-btn" onclick="addQty(this, 5)">+5</button>' +
+            '<button type="button" class="q-btn" onclick="addQty(this, 10)">+10</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<label>Цена (тг)</label>' +
+          '<input type="number" class="item-price" value="' + defPrice + '" inputmode="numeric" oninput="calcTotal()">' +
+        '</div>' +
+      '</div>' +
+      '<div class="row-sum">Қатор суммаси: <span class="sum-val">0</span> тг</div>';
+
+    container.appendChild(div);
+    calcTotal();
+  }
+
+  function removeRow(btn) {
+    btn.closest('.row-item').remove();
+    renumberRows();
+    calcTotal();
+  }
+
+  function renumberRows() {
+    document.querySelectorAll('.row-item').forEach(function (row, i) {
+      row.querySelector('.row-num').textContent = '#' + (i + 1) + '-қатор';
+    });
+  }
+
+  function onSelectChange(sel) {
+    const row = sel.closest('.row-item');
+    const opt = sel.options[sel.selectedIndex];
+    if (opt.value) {
+      row.querySelector('.item-comment').value = opt.value;
+      row.querySelector('.item-price').value = opt.getAttribute('data-price');
+    }
+    calcTotal();
+  }
+
+  function addQty(btn, val) {
+    const input = btn.closest('.row-item').querySelector('.item-qty');
+    input.value = (Number(input.value) || 0) + val;
+    calcTotal();
+  }
+
+  function calcTotal() {
+    let grand = 0;
+    document.querySelectorAll('.row-item').forEach(function (row) {
+      const q = Number(row.querySelector('.item-qty').value) || 0;
+      const p = Number(row.querySelector('.item-price').value) || 0;
+      const sum = q * p;
+      row.querySelector('.sum-val').textContent = formatNum(sum);
+      grand += sum;
+    });
+    document.getElementById('grandTotal').textContent = formatNum(grand) + ' тг';
+  }
+
+  function resetForm() {
+    document.getElementById('orderId').value = '';
+    document.getElementById('rowsContainer').innerHTML = '';
+    addRow();
+  }
+
+  async function saveOrder() {
+    const orderId = Number(document.getElementById('orderId').value);
+    const date = document.getElementById('orderDate').value.trim() || DEFAULT_DATE;
+    if (!orderId) {
+      alert('Илтимос, № Заявка рақамини киритинг!');
+      return;
+    }
+
+    const newRows = [];
+    document.querySelectorAll('.row-item').forEach(function (row) {
+      const comment = row.querySelector('.item-comment').value.trim() || '—';
+      const qty = Number(row.querySelector('.item-qty').value) || 0;
+      const price = Number(row.querySelector('.item-price').value) || 0;
+      if (qty > 0) {
+        newRows.push({ date: date, orderId: orderId, comment: comment, qty: qty, price: price });
+      }
+    });
+
+    if (newRows.length === 0) {
+      alert('Камида битта қатор миқдори билан киритилиши керак.');
+      return;
+    }
+
+    // Аввал телефон хотирасига ёзамиз: интернет йўқ бўлса ҳам йўқолмайди
+    pending = pending.concat(newRows);
+    save('gibka_pending', pending);
+    resetForm();
+    renderAll();
+
+    const btn = document.getElementById('saveBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Юборилмоқда...';
+    await syncPending();
+    btn.disabled = false;
+    btn.textContent = '✓ Сақлаш ва юбориш';
+    renderAll();
+
+    if (pending.length === 0) showToast('✓ Таблицага сақланди!');
+    else showToast('Офлайн: ' + pending.length + ' та қатор уланганда юборилади');
+  }
+
+  function groupRows(rows) {
+    const grouped = {};
+    rows.forEach(function (e) {
+      const key = e.orderId + '|' + e.comment + '|' + e.price;
+      if (!grouped[key]) {
+        grouped[key] = { orderId: Number(e.orderId), comment: e.comment, qty: 0, price: Number(e.price), total: 0 };
+      }
+      grouped[key].qty += Number(e.qty);
+      grouped[key].total += Number(e.qty) * Number(e.price);
+    });
+    return Object.values(grouped).sort(function (a, b) { return a.orderId - b.orderId; });
+  }
+
+  function renderItogo() {
+    const tbody = document.getElementById('itogoBody');
+    tbody.innerHTML = groupRows(allRows()).map(function (i) {
+      return '<tr>' +
+        '<td class="bold">' + i.orderId + '</td>' +
+        '<td>' + escapeHtml(i.comment) + '</td>' +
+        '<td class="num bold">' + formatNum(i.qty) + '</td>' +
+        '<td class="num">' + formatNum(i.price) + '</td>' +
+        '<td class="num bold" style="color:#047857;">' + formatNum(i.total) + ' тг</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderLog() {
+    const tbody = document.getElementById('logBody');
+    tbody.innerHTML = allRows().slice().reverse().map(function (e) {
+      return '<tr>' +
+        '<td class="bold">' + e.orderId + (e.pending ? ' <span class="pend">⏳</span>' : '') + '</td>' +
+        '<td>' + escapeHtml(e.comment) + '</td>' +
+        '<td class="num">' + formatNum(e.qty) + '</td>' +
+        '<td class="num">' + formatNum(e.qty * e.price) + ' тг</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function renderPrices() {
+    const list = document.getElementById('priceList');
+    list.innerHTML = prices.map(function (p, idx) {
+      return '<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #eee;">' +
+        '<span><strong>' + escapeHtml(p.name) + '</strong> — ' + formatNum(p.price) + ' тг</span>' +
+        '<button type="button" class="btn-remove" onclick="removePrice(' + idx + ')">✕</button>' +
+      '</div>';
+    }).join('');
+  }
+
+  function addPriceItem() {
+    const name = document.getElementById('newItemName').value.trim();
+    const price = Number(document.getElementById('newItemPrice').value);
+    if (!name || !price) return;
+    prices.push({ name: name, price: price });
+    save('gibka_prices', prices);
+    document.getElementById('newItemName').value = '';
+    document.getElementById('newItemPrice').value = '';
+    renderPrices();
+    showToast('Прайсга қўшилди!');
+  }
+
+  function removePrice(idx) {
+    prices.splice(idx, 1);
+    save('gibka_prices', prices);
+    renderPrices();
+  }
+
+  function copyForSheets() {
+    const lines = groupRows(allRows()).map(function (i) {
+      return DEFAULT_DATE + '\t' + i.orderId + '\t' + i.comment + '\t' + i.qty + '\t' + i.price + '\t' + i.total;
+    });
+    const text = lines.join('\n');
+    if (navigator.clipboard) navigator.clipboard.writeText(text);
+    showToast('Google Sheets учун нусхаланди!');
+  }
+
+  function renderAll() {
+    renderItogo();
+    renderLog();
+    renderPrices();
+  }
+
+  window.addEventListener('online', function () { refreshAll(true); });
+
+  // Ишга туширилганда
+  addRow();
+  renderAll();
+  refreshAll(true);
+</script>
+</body>
+</html>
